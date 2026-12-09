@@ -1,0 +1,38 @@
+{
+    "configurations": [
+        {
+            "name": "IMX6ULL-Kernel-4.9.88",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/include",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/include/uapi",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/include/generated",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/include/generated/uapi",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/arch/arm/include",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/arch/arm/include/uapi",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/arch/arm/include/generated",
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/arch/arm/include/generated/uapi"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}",
+                    "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/include",
+                    "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/arch/arm/include"
+                ],
+                "limitSymbolsToIncludedHeaders": false
+            },
+            "forcedInclude": [
+                "/home/ggk/Linux4.9.88/imx6ull-linux4.9.88/include/generated/autoconf.h"
+            ],
+            "defines": [
+                "__KERNEL__",
+                "MODULE",
+                "__ARM_ARCH_7A__"
+            ],
+            "compilerPath": "/home/ggk/Downloads/buildroot-2020.02.12/output/host/bin/arm-buildroot-linux-gnueabihf-gcc",
+            "cStandard": "gnu11",
+            "intelliSenseMode": "linux-gcc-arm"
+        }
+    ],
+    "version": 4
+}
