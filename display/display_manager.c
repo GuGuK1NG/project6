@@ -28,12 +28,3 @@ int SelectDefaultDisplayDevice(char *name){
     }
     return -1;
 }
-
-void DisplayDeviceInit(void){
-    FrameBufferInit();
-    //WebInit();
-}
-
-void GetDisplayCanvas(Canvas *pCanvas){
-    g_DisPlayDeviceDefault->GetCanvas(pCanvas);
-}

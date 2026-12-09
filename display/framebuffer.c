@@ -62,7 +62,7 @@ int FbGetCanvas(Canvas* c) {
 }
 
 
-static int FbFlushRegion(const PRegion ptRegion, const Canvas *buf){
+static int FbFlushRegion(const Region * ptRegion, const Canvas *buf){
     /* framebuffer 直接写显存，不需要真正刷；
      * 保留这个钩子，给以后用后备缓冲的设备（web / 离屏）实现。 */
     (void)ptRegion;

@@ -2,7 +2,7 @@
 #define CANVAS_H
 
 #include <linux/fb.h>
-
+//位域暂未使用，PutPixel 固定 565
 /* 一块可绘制的画布：显存地址 + 几何 + 像素格式。
  * 显示设备层负责填充，绘制层只读使用；两层都只依赖这个头，互不 include。 */
 typedef struct Canvas {

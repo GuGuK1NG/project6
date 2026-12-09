@@ -10,10 +10,9 @@ typedef struct DisplayManager {
     int (*DeviceInit)(void);
     int (*DeviceExit)(void);
     int (*GetCanvas)(Canvas *pCanvas);
-    int (*FlushRegion)(const PRegion ptRegion,const Canvas *buf);
+    int (*FlushRegion)(const Region * ptRegion,const Canvas *buf);
     struct DisplayManager *next;
 } DisplayManager, *PDisplayManager;
-
 void RegisterDisplayDevice(PDisplayManager ptDisplayManager);
 int SelectDefaultDisplayDevice(char *name);
 PDisplayManager GetDefaultDisplayDevice(void);
