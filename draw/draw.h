@@ -2,8 +2,11 @@
 #define DRAW_H
 
 #include "canvas.h"
-
+#include "region.h"
 void DrawInit(const Canvas *c);
 int PutPixel(int x, int y, unsigned int dwColor);
 
+int DrawRegion(const Region *r, unsigned int dwColor);     // 填充矩形
+int DrawLine(int x1, int y1, int x2, int y2, unsigned int dwColor);
+int DrawRect(const Region *r, unsigned int dwColor);       // 只画边框
 #endif

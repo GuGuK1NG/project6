@@ -48,7 +48,9 @@ target_link_libraries(app PRIVATE project6_lib)
 # 单元测试
 #   ctest --test-dir build --output-on-failure
 # ============================================================
-add_executable(unittest unittest/test_main.c)
+file(GLOB TEST_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/unittest/*.c)
+
+add_executable(unittest ${TEST_SRCS})
 target_link_libraries(unittest PRIVATE project6_lib)
 
 enable_testing()
