@@ -19,15 +19,18 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_options(-Wall -Wextra -Werror)
 
 # ============================================================
-# 库：显示层 + 绘制层（不含 main）
+# 库：显示层 + 绘制层 + 字体层（不含 main）
 #   display/  设备管理
 #   draw/     绘制原语
+#   font/     字符 -> 位图（不碰显存）
 # 新增 .c 文件不用改这里：GLOB + CONFIGURE_DEPENDS
 # ============================================================
 file(GLOB DISPLAY_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/display/*.c)
 file(GLOB DRAW_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/draw/*.c)
+file(GLOB FONT_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/font/*.c)
+file(GLOB INPUT_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/input/*.c)
 
-add_library(project6_lib STATIC ${DISPLAY_SRCS} ${DRAW_SRCS})
+add_library(project6_lib STATIC ${DISPLAY_SRCS} ${DRAW_SRCS} ${FONT_SRCS} ${INPUT_SRCS})
 
 # PUBLIC：链接这个库的目标自动继承这些头文件搜索路径
 target_include_directories(project6_lib
@@ -36,12 +39,18 @@ target_include_directories(project6_lib
         ${CMAKE_CURRENT_SOURCE_DIR}/display/include
         ${CMAKE_CURRENT_SOURCE_DIR}/display
         ${CMAKE_CURRENT_SOURCE_DIR}/draw
+        ${CMAKE_CURRENT_SOURCE_DIR}/font
+        ${CMAKE_CURRENT_SOURCE_DIR}/input
 )
 
 # ============================================================
 # 应用：组合根
 # ============================================================
-add_executable(app app/main.c)
+add_executable(app app/main.c
+    font/font_8x16.h
+    input/input_manager.h
+    input/touch_screen.h
+)
 target_link_libraries(app PRIVATE project6_lib)
 
 # ============================================================

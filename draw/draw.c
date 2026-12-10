@@ -170,3 +170,27 @@ int DrawRect(const Region *r, unsigned int dwColor)
 
 	return 0;
 }
+
+int DrawBitmap(const Bitmap *ptBitmap, int iX, int iY, unsigned int dwColor){
+	if(!ptBitmap || !g_canvas.base){
+		return -1;
+	}
+	if(ptBitmap->iWidth <= 0 || ptBitmap->iHeight <= 0){
+		return 0;
+	}
+	int x0 = (iX > 0) ? iX : 0;
+	int x1 = (iX + ptBitmap->iWidth < g_canvas.xres) ? (iX + ptBitmap->iWidth) : g_canvas.xres;
+	int y0 = (iY > 0) ? iY : 0;
+	int y1 = (iY + ptBitmap->iHeight < g_canvas.yres) ? (iY + ptBitmap->iHeight) : g_canvas.yres;
+	for(int y=y0; y<y1; y++){
+		for(int x=x0; x<x1; x++){
+			int iByteIndex = (y-iY) * ptBitmap->iPitch + (x-iX)/8;
+			int iBitIndex = 7 - (x-iX)%8;
+			if(ptBitmap->pucData[iByteIndex] & (1 << iBitIndex)){
+				PutPixel(x, y, dwColor);
+			}
+		}
+	}	
+	return 0;
+
+}

@@ -1,7 +1,8 @@
 #include "test.h"
 #include "draw.h"
 #include "canvas.h"
-
+#include "bitmap.h"
+#include "font_8x16.h"
 #include <string.h>
 
 #define TW 16
@@ -278,6 +279,63 @@ static void test_uninitialized(void)
 	TEST_ASSERT(DrawRect(&r, 0xFFFFFF) == -1);
 }
 
+/* ---------------- DrawBitmap ---------------- */
+
+static void test_draw_bitmap(void)
+{
+	FontBitMap fb;
+	int expected;
+
+	TEST_ASSERT(GetFontBitMap('A', &fb) == 0);
+
+	/* 先从字库算出 'A' 应该点亮多少个像素，再和画出来的比 */
+	expected = 0;
+	for (int y = 0; y < fb.tBitmap.iHeight; y++) {
+		for (int x = 0; x < fb.tBitmap.iWidth; x++) {
+			if (fb.tBitmap.pucData[y * fb.tBitmap.iPitch + x / 8] & (0x80 >> (x % 8))) {
+				expected++;
+			}
+		}
+	}
+	TEST_ASSERT(expected == 39);   /* 'A' 一共 39 个 1 */
+
+	/* 画在原点：点数、位置都要对 */
+	canvas_setup();
+	TEST_ASSERT(DrawBitmap(&fb.tBitmap, 0, 0, 0xFFFFFF) == 0);
+	TEST_ASSERT(pixel_count() == expected);
+	TEST_ASSERT(pixel_on(3, 2));    /* 第 3 行 0x10，只有第 4 列 */
+	TEST_ASSERT(pixel_on(4, 7));    /* 第 8 行 0xfe 的中间 */
+	TEST_ASSERT(pixel_on(0, 5));    /* 第 6 行 0xc6 的最高位 */
+	TEST_ASSERT(!pixel_on(7, 5));   /* 同一行最低位是 0 */
+	TEST_ASSERT(!pixel_on(0, 0));
+	TEST_ASSERT(canary_ok());
+
+	/* 左上角出界：只画可见部分，不崩、不写坏哨兵 */
+	canvas_setup();
+	TEST_ASSERT(DrawBitmap(&fb.tBitmap, -4, -4, 0xFFFFFF) == 0);
+	TEST_ASSERT(pixel_count() > 0);
+	TEST_ASSERT(pixel_count() < expected);
+	TEST_ASSERT(pixel_on(2, 3));    /* 原本的 (6,7) */
+	TEST_ASSERT(canary_ok());
+
+	/* 右边出界：放在 x=14，只有原图第 0、1 列可见 */
+	canvas_setup();
+	TEST_ASSERT(DrawBitmap(&fb.tBitmap, 14, 0, 0xFFFFFF) == 0);
+	TEST_ASSERT(pixel_on(14, 5));   /* 原 (0,5) */
+	TEST_ASSERT(pixel_on(15, 4));   /* 原 (1,4)，0x6c 的 bit6 */
+	TEST_ASSERT(!pixel_on(15, 0));  /* 原 (1,0)，空行 */
+	TEST_ASSERT(canary_ok());
+
+	/* 整个画在画布上方：一个都不能画 */
+	canvas_setup();
+	TEST_ASSERT(DrawBitmap(&fb.tBitmap, 0, -16, 0xFFFFFF) == 0);
+	TEST_ASSERT(pixel_count() == 0);
+
+	/* 空指针 */
+	canvas_setup();
+	TEST_ASSERT(DrawBitmap(NULL, 0, 0, 0xFFFFFF) == -1);
+}
+
 void TestDraw(void)
 {
 	test_putpixel();
@@ -285,4 +343,10 @@ void TestDraw(void)
 	test_draw_rect();
 	test_draw_line();
 	test_uninitialized();
+	test_draw_bitmap();
+}
+void clear_screen(){
+	canvas_setup();
+	Region r = mk_region(0, 0, TW, TH);
+	DrawRegion(&r, 0x000000);
 }

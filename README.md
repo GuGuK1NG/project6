@@ -22,25 +22,41 @@
 
 ## 构建
 
-```bash
-# x86：VM 里开发、跑测试
-cmake -S . -B build
-cmake --build build                    # → build/app
-ctest --test-dir build --output-on-failure
+两套配置固定绑在两个目录上，**用 preset，不要手敲 `-B`**：
 
-# ARM：100ASK IMX6ULL
-cmake -S . -B build-arm \
-      -DCMAKE_TOOLCHAIN_FILE=$HOME/Downloads/buildroot-2020.02.12/output/host/share/buildroot/toolchainfile.cmake
-cmake --build build-arm                # → build-arm/app
+| preset | 目录 | 编译器 | 产物 | 能跑吗 |
+|---|---|---|---|---|
+| `host` | `build/` | `/usr/bin/cc` | x86-64 | ✅ VM 里跑 |
+| `arm` | `build-arm/` | buildroot 交叉 gcc | ARM | ❌ 只能推到板子 |
+
+```bash
+# 本机：开发 + 跑测试
+cmake --preset host
+cmake --build --preset host
+ctest --preset host
+
+# ARM：交叉编译，给板子
+cmake --preset arm
+cmake --build --preset arm
+adb push build-arm/app /tmp/app && adb shell 'chmod +x /tmp/app; /tmp/app framebuffer'
 ```
+
+`cmake --preset xxx` 只需要在**目录还不存在**、或者**换了工具链**时跑一次；平时改代码只跑 `cmake --build --preset xxx`。
+
+> **preset 不会帮你清缓存。** CMake 把编译器记在 `build*/CMakeCache.txt` 里，换工具链必须先 `rm -rf build`（或 `build-arm`）再 `cmake --preset ...`。想确认当前目录是哪种架构：
+>
+> ```bash
+> file build/app build-arm/app      # 一个 x86-64、一个 ARM
+> grep CMAKE_C_COMPILER build/CMakeCache.txt
+> ```
 
 只编库（`app/main.c` 还没写好时）：
 
 ```bash
-cmake --build build --target project6_lib
+cmake --build --preset host --target project6_lib
 ```
 
-`build/compile_commands.json` 由 CMake 生成，VS Code 的 C/C++ 扩展或 clangd 可以直接用；装了 CMake Tools 扩展的话，选 `build` 目录即可。
+`build/compile_commands.json` 由 CMake 生成，VS Code 的 C/C++ 扩展或 clangd 可以直接用；装了 CMake Tools 扩展的话，状态栏会直接列出 `host` / `arm` 两个 preset。
 
 所有编译单元都带 `-Wall -Wextra -Werror`，**警告即失败**，别用 `-w` 绕过。
 
