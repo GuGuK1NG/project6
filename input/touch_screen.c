@@ -8,9 +8,22 @@
 #include <errno.h>
 #include <sys/select.h>
 
+/*
+ * 这颗 goodix 驱动用 800x480 声明自己的范围（EVIOCGABS 也是这么报的），
+ * 但实际上报的坐标是 1024x600 的屏幕像素坐标。
+ * 下面的值来自四角实测：
+ *   左上 raw(5,16)   右上 raw(1014,18)
+ *   左下 raw(16,536) 右下 raw(1018,591)
+ * 换屏、换驱动、换分辨率之后必须重新标定这四个数。
+ */
+#define TS_CAL_X_MIN   5
+#define TS_CAL_X_MAX   1018
+#define TS_CAL_Y_MIN   16
+#define TS_CAL_Y_MAX   591
+
 static int fd_ts = -1;
 
-/* 设备报告的原始范围 */
+/* 驱动报告的原始范围（现在只用来诊断，不参与换算） */
 static struct input_absinfo abs_x, abs_y;
 /* 目标屏幕尺寸 */
 static int xres, yres;
@@ -44,6 +57,27 @@ void TouchSetRange(int xres_in, int yres_in,
     abs_y.maximum = ymax;
 }
 
+/* 原始值 -> 屏幕坐标，带钳位，保证结果一定在 [0, res-1] */
+static int MapAxis(int raw, const struct input_absinfo *abs, int res)
+{
+    int range = abs->maximum - abs->minimum;
+    int v;
+
+    if (range <= 0) {
+        return 0;
+    }
+
+    v = (raw - abs->minimum) * (res - 1) / range;
+
+    if (v < 0) {
+        v = 0;
+    }
+    if (v > res - 1) {
+        v = res - 1;
+    }
+    return v;
+}
+
 int TouchHandleRawEvent(const struct input_event *ptRaw, InputEvent *pOut)
 {
     if (!ptRaw || !pOut) {
@@ -66,9 +100,9 @@ int TouchHandleRawEvent(const struct input_event *ptRaw, InputEvent *pOut)
             g_tState.raw_pressure = ptRaw->value;
             break;
         default:
-            return 0;               /* 不关心的轴，吸收掉 */
+            return 0;
         }
-        return 0;                   /* 单条轴事件不产生输出 */
+        return 0;
 
     case EV_SYN:
         if (ptRaw->code != SYN_REPORT) {
@@ -91,14 +125,12 @@ int TouchHandleRawEvent(const struct input_event *ptRaw, InputEvent *pOut)
                 type = INPUT_EVENT_UP;
                 g_tState.bDown = 0;
             } else {
-                return 0;           /* 没有手指、也没按下过，忽略这条 SYN */
+                return 0;
             }
 
             pOut->iType = type;
-            pOut->iX = (g_tState.raw_x - abs_x.minimum) * (xres-1)
-                       / (abs_x.maximum - abs_x.minimum);
-            pOut->iY = (g_tState.raw_y - abs_y.minimum) * (yres-1)
-                       / (abs_y.maximum - abs_y.minimum);
+            pOut->iX = MapAxis(g_tState.raw_x, &abs_x, xres);
+            pOut->iY = MapAxis(g_tState.raw_y, &abs_y, yres);
             pOut->iPressure = g_tState.raw_pressure;
             pOut->dwTimeMs = (unsigned int)(ptRaw->time.tv_sec * 1000
                                             + ptRaw->time.tv_usec / 1000);
@@ -106,7 +138,7 @@ int TouchHandleRawEvent(const struct input_event *ptRaw, InputEvent *pOut)
         }
 
     default:
-        return 0;                   /* EV_KEY 等其他事件，吸收掉 */
+        return 0;
     }
 }
 
@@ -126,9 +158,13 @@ static int TsDeviceInit(int xres_in, int yres_in)
         goto err;
     }
 
+    printf("touch: ioctl 报 X %d..%d Y %d..%d，按标定值 %d..%d / %d..%d 换算\n",
+           abs_x.minimum, abs_x.maximum, abs_y.minimum, abs_y.maximum,
+           TS_CAL_X_MIN, TS_CAL_X_MAX, TS_CAL_Y_MIN, TS_CAL_Y_MAX);
+
     TouchSetRange(xres_in, yres_in,
-                  abs_x.minimum, abs_x.maximum,
-                  abs_y.minimum, abs_y.maximum);
+                  TS_CAL_X_MIN, TS_CAL_X_MAX,
+                  TS_CAL_Y_MIN, TS_CAL_Y_MAX);
     TouchResetState();
     return 0;
 
@@ -178,7 +214,7 @@ int TsGetInputEvent(InputEvent *pEvent, int iTimeoutMs)
             perror("select");
             return -1;
         } else if (ret == 0) {
-            return 0;               /* 超时 */
+            return 0;
         }
         if (!FD_ISSET(fd_ts, &readfds)) {
             continue;
@@ -194,18 +230,18 @@ int TsGetInputEvent(InputEvent *pEvent, int iTimeoutMs)
             return -1;
         }
         if (bytes_read == 0) {
-            return -1;              /* EOF */
+            return -1;
         }
         if (bytes_read != (ssize_t)sizeof(raw_event)) {
-            continue;               /* 部分读，重试 */
+            continue;
         }
 
         int handle = TouchHandleRawEvent(&raw_event, pEvent);
         if (handle > 0) {
-            return 1;               /* 有效事件 */
+            return 1;
         }
         if (handle < 0) {
-            return -1;              /* 解析出错 */
+            return -1;
         }
     }
 }

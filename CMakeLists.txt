@@ -53,6 +53,7 @@ add_executable(app app/main.c
     input/touch_screen.h
     ui/ui.h
     ui/text.h
+    ui/button.h
 )
 target_link_libraries(app PRIVATE project6_lib)
 
