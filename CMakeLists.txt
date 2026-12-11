@@ -29,8 +29,8 @@ file(GLOB DISPLAY_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/display/*.c
 file(GLOB DRAW_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/draw/*.c)
 file(GLOB FONT_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/font/*.c)
 file(GLOB INPUT_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/input/*.c)
-
-add_library(project6_lib STATIC ${DISPLAY_SRCS} ${DRAW_SRCS} ${FONT_SRCS} ${INPUT_SRCS})
+file(GLOB UI_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.c)
+add_library(project6_lib STATIC ${DISPLAY_SRCS} ${DRAW_SRCS} ${FONT_SRCS} ${INPUT_SRCS} ${UI_SRCS})
 
 # PUBLIC：链接这个库的目标自动继承这些头文件搜索路径
 target_include_directories(project6_lib
@@ -41,6 +41,7 @@ target_include_directories(project6_lib
         ${CMAKE_CURRENT_SOURCE_DIR}/draw
         ${CMAKE_CURRENT_SOURCE_DIR}/font
         ${CMAKE_CURRENT_SOURCE_DIR}/input
+        ${CMAKE_CURRENT_SOURCE_DIR}/ui
 )
 
 # ============================================================
@@ -50,6 +51,8 @@ add_executable(app app/main.c
     font/font_8x16.h
     input/input_manager.h
     input/touch_screen.h
+    ui/ui.h
+    ui/text.h
 )
 target_link_libraries(app PRIVATE project6_lib)
 

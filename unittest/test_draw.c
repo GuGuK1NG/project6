@@ -83,7 +83,7 @@ static Region mk_region(int x, int y, int w, int h)
 	r.iLeftUpX = x;
 	r.iLeftUpY = y;
 	r.iWidth = w;
-	r.iHeigh = h;
+	r.iHeight = h;
 	return r;
 }
 

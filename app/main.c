@@ -45,7 +45,7 @@ int main(int argc, char *argv[])
     }
     DrawInit(&c);
     DrawRegion(&(Region){ .iLeftUpX=0, .iLeftUpY=0,
-                      .iWidth=c.xres, .iHeigh=c.yres },
+                      .iWidth=c.xres, .iHeight=c.yres },
            0xFF000000);
     printf("Canvas: base=%p, line_length=%d, pixel_width=%d, bpp=%d, xres=%d, yres=%d\n",
            c.base, c.line_length, c.pixel_width, c.bpp, c.xres, c.yres);

@@ -74,7 +74,7 @@ static int ClipRegion(const Region *r, int *px0, int *py0, int *px1, int *py1)
 	int x0 = r->iLeftUpX;
 	int y0 = r->iLeftUpY;
 	long x1 = (long)r->iLeftUpX + r->iWidth;
-	long y1 = (long)r->iLeftUpY + r->iHeigh;
+	long y1 = (long)r->iLeftUpY + r->iHeight;
 
 	if (x0 < 0) {
 		x0 = 0;
@@ -106,7 +106,7 @@ int DrawRegion(const Region *r, unsigned int dwColor)
 	if (!r || !g_canvas.base) {
 		return -1;
 	}
-	if (r->iWidth <= 0 || r->iHeigh <= 0) {
+	if (r->iWidth <= 0 || r->iHeight <= 0) {
 		return 0;
 	}
 	if (!ClipRegion(r, &x0, &y0, &x1, &y1)) {
@@ -152,7 +152,7 @@ int DrawRect(const Region *r, unsigned int dwColor)
 	if (!r || !g_canvas.base) {
 		return -1;
 	}
-	if (r->iWidth <= 0 || r->iHeigh <= 0) {
+	if (r->iWidth <= 0 || r->iHeight <= 0) {
 		return 0;
 	}
 
@@ -161,7 +161,7 @@ int DrawRect(const Region *r, unsigned int dwColor)
 	int left   = r->iLeftUpX;
 	int top    = r->iLeftUpY;
 	long right  = (long)left + r->iWidth  - 1;
-	long bottom = (long)top  + r->iHeigh - 1;
+	long bottom = (long)top  + r->iHeight - 1;
 
 	DrawLine(left, top, (int)right, top, dwColor);                    /* 上 */
 	DrawLine(left, (int)bottom, (int)right, (int)bottom, dwColor);    /* 下 */

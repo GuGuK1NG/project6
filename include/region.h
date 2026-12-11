@@ -7,7 +7,7 @@ typedef struct Region {
     int iLeftUpX;
     int iLeftUpY;
     int iWidth;
-    int iHeigh;
+    int iHeight;
 } Region, *PRegion;
 
 #endif
