@@ -1,34 +1,26 @@
-#include <stdio.h>
+﻿#include <stdio.h>
 
 #include "framebuffer.h"
 #include "display_manager.h"
-#include "input_manager.h"
-#include "ui.h"
-#include "page_manager.h"
-#include "app_state.h"
-#include "pages.h"
-#include "draw.h"
 #include "mem.h"
-#include "region.h"
+#include "draw.h"
+#include "ui.h"
+#include "input_manager.h"
 #include "touch_screen.h"
 #include "inputevent.h"
 #include "font_manager.h"
 #include "font_8x16.h"
 #include "freetype.h"
+#include "page_manager.h"
+#include "pages.h"
+#include "app_state.h"
 
-
-static int g_iAppRunning=0;
-static int g_iCount=0;
-
-static char g_szCount[64] = "计数: 0";
-
-
-/* 依次尝试中文字体，找不到就退回 8x16 点阵 */
+/* 渚濇灏濊瘯涓枃瀛椾綋锛屾壘涓嶅埌灏遍€€鍥?8x16 鐐归樀 */
 static int FontSystemInit(void)
 {
     static const char *fonts[] = {
-        "/usr/lib/fonts/msyh.ttc",                                      /* 板子 */
-        "/usr/share/fonts/truetype/arphic/uming.ttc",                   /* VM */
+        "/usr/lib/fonts/msyh.ttc",                    /* 鏉垮瓙 */
+        "/usr/share/fonts/truetype/arphic/uming.ttc", /* VM */
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
         NULL
@@ -84,18 +76,23 @@ int main(int argc, char **argv)
         return -1;
     }
 
-    Region all = { 0, 0, c.xres, c.yres };
-    DrawRegion(&all, 0x000000);
-
-    PageSystemInit(c.xres,c.yres);
+    /* ---- 椤甸潰绯荤粺 ---- */
+    PageSystemInit(c.xres, c.yres);
     RegisterPage(GetMainPage());
-    SelectPage("main");
-    PageDraw();
 
+    if (SelectPage("main") != 0) {
+        printf("select main page failed\n");
+        dm->DeviceExit();
+        return -1;
+    }
+
+    PageDraw();
     dm->FlushRegion(NULL, &c);
 
+    /* ---- 杈撳叆 ---- */
     InputOpr *im = NULL;
     int input_ok = 0;
+
     TouchScreenInit();
     if (SelectDefaultInput("touch_screen") == 0) {
         im = GetDefaultInputDevice();
@@ -107,6 +104,7 @@ int main(int argc, char **argv)
         printf("warning: no input device, display only\n");
     }
 
+    /* ---- 涓诲惊鐜?---- */
     while (input_ok && g_iAppRunning) {
         InputEvent ev;
 
@@ -126,6 +124,7 @@ int main(int argc, char **argv)
     }
     dm->DeviceExit();
 
-    printf("done: %s %dx%d, count=%d\n", dev, c.xres, c.yres, g_count);
+    printf("done: %s %dx%d, count=%d\n", dev, c.xres, c.yres, g_iCount);
     return 0;
 }
+
