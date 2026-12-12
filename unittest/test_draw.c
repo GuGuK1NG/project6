@@ -2,7 +2,7 @@
 #include "draw.h"
 #include "canvas.h"
 #include "bitmap.h"
-#include "font_8x16.h"
+#include "font_manager.h"
 #include <string.h>
 
 #define TW 16

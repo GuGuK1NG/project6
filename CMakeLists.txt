@@ -12,54 +12,62 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-# 生成 build/compile_commands.json，VS Code / clangd 直接可用
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-# 警告即失败，别用 -w 绕过
 add_compile_options(-Wall -Wextra -Werror)
 
 # ============================================================
-# 库：显示层 + 绘制层 + 字体层（不含 main）
-#   display/  设备管理
-#   draw/     绘制原语
-#   font/     字符 -> 位图（不碰显存）
+# 库：显示 + 绘制 + 字体 + 输入 + UI
 # 新增 .c 文件不用改这里：GLOB + CONFIGURE_DEPENDS
 # ============================================================
 file(GLOB DISPLAY_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/display/*.c)
 file(GLOB DRAW_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/draw/*.c)
 file(GLOB FONT_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/font/*.c)
-file(GLOB INPUT_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/input/*.c)
-file(GLOB UI_SRCS    CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.c)
-add_library(project6_lib STATIC ${DISPLAY_SRCS} ${DRAW_SRCS} ${FONT_SRCS} ${INPUT_SRCS} ${UI_SRCS})
+file(GLOB INPUT_SRCS   CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/input/*.c)
+file(GLOB UI_SRCS      CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.c)
+file(GLOB PAGE_SRCS      CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/page/*.c)
 
-# PUBLIC：链接这个库的目标自动继承这些头文件搜索路径
+add_library(project6_lib STATIC
+    ${DISPLAY_SRCS} ${DRAW_SRCS} ${FONT_SRCS} ${INPUT_SRCS} ${UI_SRCS} ${PAGE_SRCS})
+
+# ============================================================
+# freetype：中文显示
+#   本机：/usr/include/freetype2 + libfreetype
+#   交叉：buildroot sysroot 里的同名路径
+# ============================================================
+find_path(FREETYPE_INCLUDE_DIR NAMES ft2build.h PATH_SUFFIXES freetype2)
+find_library(FREETYPE_LIBRARY NAMES freetype)
+
+if(NOT FREETYPE_INCLUDE_DIR OR NOT FREETYPE_LIBRARY)
+    message(FATAL_ERROR
+        "找不到 freetype。本机请安装 libfreetype-dev；"
+        "交叉编译请确认 sysroot 里有 freetype2 头文件和 libfreetype.so")
+endif()
+
 target_include_directories(project6_lib
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/display/include
         ${CMAKE_CURRENT_SOURCE_DIR}/display
         ${CMAKE_CURRENT_SOURCE_DIR}/draw
         ${CMAKE_CURRENT_SOURCE_DIR}/font
         ${CMAKE_CURRENT_SOURCE_DIR}/input
         ${CMAKE_CURRENT_SOURCE_DIR}/ui
+        ${CMAKE_CURRENT_SOURCE_DIR}/page
+        ${FREETYPE_INCLUDE_DIR}
 )
 
+target_link_libraries(project6_lib PUBLIC ${FREETYPE_LIBRARY})
+
 # ============================================================
-# 应用：组合根
+# 应用
 # ============================================================
 add_executable(app app/main.c
-    font/font_8x16.h
-    input/input_manager.h
-    input/touch_screen.h
-    ui/ui.h
-    ui/text.h
-    ui/button.h
-)
+    page/page_manager.h
+    include/app_state.h
+    page/pages.h)
 target_link_libraries(app PRIVATE project6_lib)
 
 # ============================================================
 # 单元测试
-#   ctest --test-dir build --output-on-failure
 # ============================================================
 file(GLOB TEST_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/unittest/*.c)
 

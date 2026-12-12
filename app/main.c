@@ -4,31 +4,51 @@
 #include "display_manager.h"
 #include "input_manager.h"
 #include "ui.h"
-#include "text.h"
-#include "button.h"
+#include "page_manager.h"
+#include "app_state.h"
+#include "pages.h"
 #include "draw.h"
 #include "mem.h"
 #include "region.h"
 #include "touch_screen.h"
 #include "inputevent.h"
+#include "font_manager.h"
+#include "font_8x16.h"
+#include "freetype.h"
 
-static int g_count;
-static int g_running = 1;
-static char g_szCount[32] = "Count: 0";
 
-static void OnClickPlus(void *pArg)
+static int g_iAppRunning=0;
+static int g_iCount=0;
+
+static char g_szCount[64] = "计数: 0";
+
+
+/* 依次尝试中文字体，找不到就退回 8x16 点阵 */
+static int FontSystemInit(void)
 {
-    (void)pArg;
-    g_count++;
-    snprintf(g_szCount, sizeof(g_szCount), "Count: %d", g_count);
-    printf("click: %d\n", g_count);
-}
+    static const char *fonts[] = {
+        "/usr/lib/fonts/msyh.ttc",                                      /* 板子 */
+        "/usr/share/fonts/truetype/arphic/uming.ttc",                   /* VM */
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        NULL
+    };
 
-static void OnClickExit(void *pArg)
-{
-    (void)pArg;
-    printf("exit\n");
-    g_running = 0;
+    Ascii8x16Register();
+    FreetypeRegister();
+
+    for (int i = 0; fonts[i]; i++) {
+        if (SelectAndInitFont("freetype", fonts[i], 16) == 0) {
+            printf("font: freetype %s\n", fonts[i]);
+            return 0;
+        }
+    }
+
+    if (SelectAndInitFont("ascii8x16", NULL, 0) == 0) {
+        printf("font: ascii8x16 (fallback)\n");
+        return 0;
+    }
+    return -1;
 }
 
 int main(int argc, char **argv)
@@ -58,36 +78,22 @@ int main(int argc, char **argv)
     }
     DrawInit(&c);
 
-    /* 清屏 */
+    if (FontSystemInit() != 0) {
+        printf("no font available\n");
+        dm->DeviceExit();
+        return -1;
+    }
+
     Region all = { 0, 0, c.xres, c.yres };
     DrawRegion(&all, 0x000000);
 
-    /* 控件 */
-    UiInit();
+    PageSystemInit(c.xres,c.yres);
+    RegisterPage(GetMainPage());
+    SelectPage("main");
+    PageDraw();
 
-    static UiText tTitle, tCount;
-    static UiButton bPlus, bExit;
-
-    Region rTitle = { 40, 40, 400, 20 };
-    Region rCount = { 40, 100, 400, 20 };
-    Region rPlus  = { 40, 160, 160, 60 };
-    Region rExit  = { 240, 160, 160, 60 };
-
-    UiTextInit(&tTitle, &rTitle, "M7: button demo", 0xFFFFFF);
-    UiTextInit(&tCount, &rCount, g_szCount, 0x00FF00);
-
-    UiButtonInit(&bPlus, &rPlus, "+1", OnClickPlus, NULL);
-    UiButtonInit(&bExit, &rExit, "Exit", OnClickExit, NULL);
-
-    UiAdd(&tTitle.tBase);
-    UiAdd(&tCount.tBase);
-    UiAdd(&bPlus.tBase);
-    UiAdd(&bExit.tBase);
-
-    UiDraw();
     dm->FlushRegion(NULL, &c);
 
-    /* 输入：失败只警告，不退出（VM 上可以用 mem 设备直接出图） */
     InputOpr *im = NULL;
     int input_ok = 0;
     TouchScreenInit();
@@ -101,16 +107,16 @@ int main(int argc, char **argv)
         printf("warning: no input device, display only\n");
     }
 
-    while (input_ok && g_running) {
+    while (input_ok && g_iAppRunning) {
         InputEvent ev;
 
         ret = im->GetInputEvent(&ev, 100);
         if (ret != 1) {
-            continue;                 /* 超时或错误：等下一次 */
+            continue;
         }
 
         if (UiDispatchEvent(&ev)) {
-            UiDraw();
+            PageDraw();
             dm->FlushRegion(NULL, &c);
         }
     }
