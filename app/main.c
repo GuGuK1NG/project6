@@ -15,11 +15,11 @@
 #include "pages.h"
 #include "app_state.h"
 
-/* 渚濇灏濊瘯涓枃瀛椾綋锛屾壘涓嶅埌灏遍€€鍥?8x16 鐐归樀 */
+
 static int FontSystemInit(void)
 {
     static const char *fonts[] = {
-        "/usr/lib/fonts/msyh.ttc",                    /* 鏉垮瓙 */
+        "/usr/lib/fonts/msyh.ttc",                    
         "/usr/share/fonts/truetype/arphic/uming.ttc", /* VM */
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
@@ -76,9 +76,10 @@ int main(int argc, char **argv)
         return -1;
     }
 
-    /* ---- 椤甸潰绯荤粺 ---- */
+    
     PageSystemInit(c.xres, c.yres);
     RegisterPage(GetMainPage());
+    RegisterPage(GetSettingsPage());
 
     if (SelectPage("main") != 0) {
         printf("select main page failed\n");
@@ -89,7 +90,7 @@ int main(int argc, char **argv)
     PageDraw();
     dm->FlushRegion(NULL, &c);
 
-    /* ---- 杈撳叆 ---- */
+    
     InputOpr *im = NULL;
     int input_ok = 0;
 
@@ -104,7 +105,7 @@ int main(int argc, char **argv)
         printf("warning: no input device, display only\n");
     }
 
-    /* ---- 涓诲惊鐜?---- */
+    
     while (input_ok && g_iAppRunning) {
         InputEvent ev;
 
